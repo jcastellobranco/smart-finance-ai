@@ -1,6 +1,10 @@
+from pathlib import Path
+
+from django.http import FileResponse, Http404
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.expenses.models import ExpenseCategory
@@ -30,6 +34,20 @@ class ReceiptUploadViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         create_receipt(serializer=serializer, user=self.request.user)
+
+    @action(detail=True, methods=["get"])
+    def file(self, request: Request, pk: str | None = None) -> FileResponse:
+        """Download the receipt file; only members of its household get here."""
+        receipt = self.get_object()
+        try:
+            handle = receipt.file.open("rb")
+        except (FileNotFoundError, ValueError) as exc:
+            raise Http404("Receipt file not found.") from exc
+        return FileResponse(
+            handle,
+            as_attachment=True,
+            filename=Path(receipt.file.name).name,
+        )
 
     @action(detail=True, methods=["post"], parser_classes=[FormParser, MultiPartParser])
     def confirm(self, request, pk=None):

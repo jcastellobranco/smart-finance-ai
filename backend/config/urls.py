@@ -1,5 +1,3 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
@@ -14,5 +12,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
 ] + api_patterns
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Uploaded receipts are not served from MEDIA_URL. They are downloaded through
+# the authenticated /api/receipts/<id>/file/ endpoint, which checks household membership.
