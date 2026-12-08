@@ -6,7 +6,9 @@ Copy `.env.example` to `.env` and generate unique values for `POSTGRES_PASSWORD`
 Image OCR requires the Tesseract binary and Portuguese language pack in the worker container. PDF text extraction is supported; scanned PDFs currently need another OCR adapter.
 
 ## CI
-Configure GitHub Actions repository secrets `CI_POSTGRES_PASSWORD` and `CI_DJANGO_SECRET_KEY`. Run migrations, backend checks and frontend build before merging.
+No repository secrets are needed: `.github/workflows/ci.yml` generates a masked, single-use PostgreSQL password and Django `SECRET_KEY` for each run. The backend job runs `ruff check` (rules pinned in `backend/ruff.toml`), `makemigrations --check`, migrations against PostgreSQL 16, and the full test suite (`manage.py test apps config`). The frontend job builds the app.
+
+Locally, run the backend tests without PostgreSQL: `python manage.py test apps config --settings=config.settings_test`.
 
 ## Production
 Use TLS, a proper WSGI/ASGI server, private receipt storage, secrets management, database backups, Redis monitoring, error reporting, and queue-depth alerts. Do not deploy the development Docker Compose unchanged.
