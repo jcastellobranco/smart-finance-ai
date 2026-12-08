@@ -48,7 +48,7 @@ jobs:
       - run: ruff check apps config
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate
-      - run: python manage.py test apps.expenses apps.receipts
+      - run: python manage.py test apps config
   frontend:
     runs-on: ubuntu-latest
     defaults:
