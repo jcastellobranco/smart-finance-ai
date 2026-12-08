@@ -3,9 +3,12 @@
 Usage: python manage.py test --settings=config.settings_test
 """
 
+import os
 import tempfile
 
-from .settings import *  # noqa: F401,F403
+os.environ.setdefault("SECRET_KEY", "test-only-secret-key")
+
+from .settings import *  # noqa: E402,F401,F403
 
 DATABASES = {
     "default": {
