@@ -1,10 +1,13 @@
 from decimal import Decimal
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
+
 from apps.expenses.models import Expense
 from apps.expenses.selectors import expense_summary
 from apps.households.models import Household, HouseholdMember
+
 
 class ModularArchitectureTests(TestCase):
     def setUp(self):

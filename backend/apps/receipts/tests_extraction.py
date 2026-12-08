@@ -1,5 +1,7 @@
 from decimal import Decimal
+
 from django.test import SimpleTestCase
+
 from apps.receipts.services import normalize_amount
 
 

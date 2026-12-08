@@ -1,7 +1,7 @@
 """OCR provider boundary. No external LLM calls or fabricated receipt values."""
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 from django.conf import settings
 

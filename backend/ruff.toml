@@ -1,0 +1,11 @@
+target-version = "py312"
+extend-exclude = ["apps/*/migrations"]
+
+[lint]
+# Pin the rule set explicitly so a new ruff release cannot silently change
+# what CI enforces.
+select = ["E4", "E7", "E9", "F", "I", "RUF"]
+# Django and DRF declare configuration as mutable class attributes
+# (Meta.fields, permission_classes, ...); annotating each with ClassVar adds
+# noise without catching real bugs.
+ignore = ["RUF012"]
