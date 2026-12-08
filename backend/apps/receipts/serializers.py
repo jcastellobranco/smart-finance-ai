@@ -1,8 +1,15 @@
 from rest_framework import serializers
+
+from apps.households.access import HouseholdImmutableOnUpdateMixin, MemberHouseholdField
+
 from .models import ReceiptUpload
 
 
-class ReceiptUploadSerializer(serializers.ModelSerializer):
+class ReceiptUploadSerializer(
+    HouseholdImmutableOnUpdateMixin, serializers.ModelSerializer
+):
+    household = MemberHouseholdField()
+
     class Meta:
         model = ReceiptUpload
         fields = [

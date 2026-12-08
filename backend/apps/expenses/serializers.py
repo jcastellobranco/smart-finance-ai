@@ -1,4 +1,7 @@
 from rest_framework import serializers
+
+from apps.households.access import HouseholdImmutableOnUpdateMixin, MemberHouseholdField
+
 from .models import Expense, ExpenseCategory
 
 
@@ -8,7 +11,8 @@ class ExpenseCategorySerializer(serializers.ModelSerializer):
         fields = ["id", "name"]
 
 
-class ExpenseSerializer(serializers.ModelSerializer):
+class ExpenseSerializer(HouseholdImmutableOnUpdateMixin, serializers.ModelSerializer):
+    household = MemberHouseholdField()
     category_name = serializers.CharField(source="category.name", read_only=True)
 
     class Meta:
