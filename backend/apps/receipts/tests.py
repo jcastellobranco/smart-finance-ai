@@ -11,6 +11,8 @@ from .models import ReceiptUpload
 
 User = get_user_model()
 
+VALID_PDF = b"%PDF-1.4\nTOTAL 10.00\n"
+
 
 @mock.patch("apps.receipts.views.process_receipt_task.delay")
 class ReceiptHouseholdMembershipTests(APITestCase):
@@ -22,16 +24,18 @@ class ReceiptHouseholdMembershipTests(APITestCase):
         self.client.force_authenticate(self.alice)
 
     def upload(self, household):
-        return self.client.post(
-            "/api/receipts/",
-            {
-                "household": household.id,
-                "file": SimpleUploadedFile(
-                    "receipt.txt", b"TOTAL 10.00", content_type="text/plain"
-                ),
-            },
-            format="multipart",
-        )
+        # Processing is queued on commit, so run those callbacks here.
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                "/api/receipts/",
+                {
+                    "household": household.id,
+                    "file": SimpleUploadedFile(
+                        "receipt.pdf", VALID_PDF, content_type="application/pdf"
+                    ),
+                },
+                format="multipart",
+            )
 
     def test_member_can_upload_receipt_to_own_household(self, delay):
         response = self.upload(self.alice_home)
@@ -45,7 +49,7 @@ class ReceiptHouseholdMembershipTests(APITestCase):
         self.assertFalse(ReceiptUpload.objects.filter(household=self.bob_home).exists())
         delay.assert_not_called()
 
-    def test_cannot_move_receipt_into_foreign_household(self, delay):
+    def test_receipt_cannot_be_updated_so_it_cannot_change_household(self, delay):
         receipt = ReceiptUpload.objects.create(
             household=self.alice_home,
             uploaded_by=self.alice,
@@ -56,7 +60,7 @@ class ReceiptHouseholdMembershipTests(APITestCase):
             {"household": self.bob_home.id},
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
         receipt.refresh_from_db()
         self.assertEqual(receipt.household, self.alice_home)
 

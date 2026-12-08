@@ -18,16 +18,12 @@ class ExpenseSerializer(HouseholdImmutableOnUpdateMixin, serializers.ModelSerial
     class Meta:
         model = Expense
         fields = [
-            "id",
-            "household",
-            "paid_by",
-            "category",
-            "category_name",
-            "description",
-            "merchant",
-            "amount",
-            "expense_date",
-            "source",
-            "created_at",
+            "id", "household", "paid_by", "category", "category_name",
+            "description", "merchant", "amount", "expense_date", "source", "created_at",
         ]
         read_only_fields = ["paid_by", "source", "created_at"]
+
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Amount must be greater than zero.")
+        return value

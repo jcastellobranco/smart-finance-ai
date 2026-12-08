@@ -1,8 +1,10 @@
 from pathlib import Path
 
+from django.db import transaction
 from django.http import FileResponse, Http404
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.request import Request
 
 from .models import ReceiptUpload
@@ -12,6 +14,8 @@ from .tasks import process_receipt_task
 
 class ReceiptUploadViewSet(viewsets.ModelViewSet):
     serializer_class = ReceiptUploadSerializer
+    parser_classes = [MultiPartParser, FormParser]
+    http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
         return (
@@ -21,8 +25,9 @@ class ReceiptUploadViewSet(viewsets.ModelViewSet):
         )
 
     def perform_create(self, serializer):
-        receipt = serializer.save(uploaded_by=self.request.user)
-        process_receipt_task.delay(receipt.id)
+        with transaction.atomic():
+            receipt = serializer.save(uploaded_by=self.request.user)
+            transaction.on_commit(lambda: process_receipt_task.delay(receipt.pk))
 
     @action(detail=True, methods=["get"])
     def file(self, request: Request, pk: str | None = None) -> FileResponse:
