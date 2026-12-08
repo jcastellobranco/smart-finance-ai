@@ -4,7 +4,7 @@ export interface ReceiptUpload {
   id: number
   household: number
   uploaded_by: number
-  file: string
+  file_url: string
   status: ReceiptStatus
   raw_text: string
   extracted_data: Record<string, unknown>

@@ -59,3 +59,49 @@ class ReceiptHouseholdMembershipTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         receipt.refresh_from_db()
         self.assertEqual(receipt.household, self.alice_home)
+
+
+class ReceiptFileDownloadTests(APITestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user("alice", password="pass12345")
+        self.bob = User.objects.create_user("bob", password="pass12345")
+        self.alice_home = make_household(self.alice, "Alice home")
+        self.receipt = ReceiptUpload.objects.create(
+            household=self.alice_home,
+            uploaded_by=self.alice,
+            file=SimpleUploadedFile("r.txt", b"TOTAL 42.00"),
+        )
+        self.url = f"/api/receipts/{self.receipt.id}/file/"
+
+    def test_member_can_download_receipt_file(self):
+        self.client.force_authenticate(self.alice)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(b"".join(response.streaming_content), b"TOTAL 42.00")
+        self.assertIn("attachment", response["Content-Disposition"])
+
+    def test_download_sends_nosniff_header(self):
+        self.client.force_authenticate(self.alice)
+        response = self.client.get(self.url)
+        self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+
+    def test_missing_file_on_disk_returns_404(self):
+        self.receipt.file.storage.delete(self.receipt.file.name)
+        self.client.force_authenticate(self.alice)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_non_member_cannot_download_receipt_file(self):
+        self.client.force_authenticate(self.bob)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_anonymous_cannot_download_receipt_file(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_api_does_not_expose_public_media_url(self):
+        self.client.force_authenticate(self.alice)
+        response = self.client.get(f"/api/receipts/{self.receipt.id}/")
+        self.assertNotIn("file", response.data)
+        self.assertTrue(response.data["file_url"].endswith(self.url))
