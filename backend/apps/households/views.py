@@ -1,10 +1,10 @@
-from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from .access import IsHouseholdOwnerOrReadOnly
-from .models import Household, HouseholdMember
+from .selectors import visible_households
 from .serializers import HouseholdSerializer
+from .services import create_household
 
 
 class HouseholdViewSet(viewsets.ModelViewSet):
@@ -12,14 +12,7 @@ class HouseholdViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsHouseholdOwnerOrReadOnly]
 
     def get_queryset(self):
-        return Household.objects.filter(members__user=self.request.user).distinct()
+        return visible_households(self.request.user)
 
-    @transaction.atomic
     def perform_create(self, serializer):
-        household = serializer.save(owner=self.request.user)
-
-        HouseholdMember.objects.create(
-            household=household,
-            user=self.request.user,
-            role=HouseholdMember.Role.OWNER,
-        )
+        create_household(serializer=serializer, user=self.request.user)

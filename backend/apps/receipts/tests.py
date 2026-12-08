@@ -14,7 +14,7 @@ User = get_user_model()
 VALID_PDF = b"%PDF-1.4\nTOTAL 10.00\n"
 
 
-@mock.patch("apps.receipts.views.process_receipt_task.delay")
+@mock.patch("apps.receipts.application.process_receipt_task.delay")
 class ReceiptHouseholdMembershipTests(APITestCase):
     def setUp(self):
         self.alice = User.objects.create_user("alice", password="pass12345")
