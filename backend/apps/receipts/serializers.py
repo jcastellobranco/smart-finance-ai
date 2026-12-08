@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from django.conf import settings
+from django.urls import reverse
 from rest_framework import serializers
 
-from apps.households.models import Household
+from apps.households.access import HouseholdImmutableOnUpdateMixin, MemberHouseholdField
+
 from .models import ReceiptUpload
 
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
@@ -16,28 +18,45 @@ ALLOWED_MIME_TYPES = {
 }
 
 
-class ReceiptUploadSerializer(serializers.ModelSerializer):
+class ReceiptUploadSerializer(
+    HouseholdImmutableOnUpdateMixin, serializers.ModelSerializer
+):
+    household = MemberHouseholdField()
+    # Uploads are write-only: files are downloaded through the authenticated
+    # /api/receipts/<id>/file/ endpoint, never from a public /media/ URL.
+    file = serializers.FileField(write_only=True)
+    file_url = serializers.SerializerMethodField()
+
     class Meta:
         model = ReceiptUpload
         fields = [
-            "id", "household", "uploaded_by", "file", "status",
-            "raw_text", "extracted_data", "error_message", "created_at", "processed_at",
+            "id",
+            "household",
+            "uploaded_by",
+            "file",
+            "file_url",
+            "status",
+            "raw_text",
+            "extracted_data",
+            "error_message",
+            "created_at",
+            "processed_at",
         ]
         read_only_fields = [
-            "uploaded_by", "status", "raw_text", "extracted_data",
-            "error_message", "created_at", "processed_at",
+            "file_url",
+            "uploaded_by",
+            "status",
+            "raw_text",
+            "extracted_data",
+            "error_message",
+            "created_at",
+            "processed_at",
         ]
 
-    def get_fields(self):
-        fields = super().get_fields()
+    def get_file_url(self, obj: ReceiptUpload) -> str:
+        path = reverse("receipts-file", args=[obj.pk])
         request = self.context.get("request")
-        if request and request.user.is_authenticated:
-            fields["household"].queryset = Household.objects.filter(
-                members__user=request.user
-            ).distinct()
-        else:
-            fields["household"].queryset = Household.objects.none()
-        return fields
+        return request.build_absolute_uri(path) if request else path
 
     def validate_file(self, value):
         max_bytes = getattr(settings, "RECEIPT_MAX_UPLOAD_BYTES", 10 * 1024 * 1024)

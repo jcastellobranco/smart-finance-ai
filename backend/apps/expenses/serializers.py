@@ -1,5 +1,7 @@
 from rest_framework import serializers
-from apps.households.models import Household
+
+from apps.households.access import HouseholdImmutableOnUpdateMixin, MemberHouseholdField
+
 from .models import Expense, ExpenseCategory
 
 
@@ -9,7 +11,8 @@ class ExpenseCategorySerializer(serializers.ModelSerializer):
         fields = ["id", "name"]
 
 
-class ExpenseSerializer(serializers.ModelSerializer):
+class ExpenseSerializer(HouseholdImmutableOnUpdateMixin, serializers.ModelSerializer):
+    household = MemberHouseholdField()
     category_name = serializers.CharField(source="category.name", read_only=True)
 
     class Meta:
@@ -19,17 +22,6 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "description", "merchant", "amount", "expense_date", "source", "created_at",
         ]
         read_only_fields = ["paid_by", "source", "created_at"]
-
-    def get_fields(self):
-        fields = super().get_fields()
-        request = self.context.get("request")
-        if request and request.user.is_authenticated:
-            fields["household"].queryset = Household.objects.filter(
-                members__user=request.user
-            ).distinct()
-        else:
-            fields["household"].queryset = Household.objects.none()
-        return fields
 
     def validate_amount(self, value):
         if value <= 0:
