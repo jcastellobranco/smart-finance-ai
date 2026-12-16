@@ -42,6 +42,17 @@ class ReceiptHouseholdMembershipTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         delay.assert_called_once()
 
+    def test_broker_failure_does_not_fail_upload_or_lose_receipt(self, delay):
+        delay.side_effect = ConnectionError("Redis unavailable")
+
+        response = self.upload(self.alice_home)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        receipt = ReceiptUpload.objects.get(household=self.alice_home)
+        self.assertEqual(receipt.status, ReceiptUpload.Status.PENDING)
+        self.assertIsNone(receipt.last_queued_at)
+        delay.assert_called_once()
+
     def test_cannot_upload_receipt_to_household_user_is_not_member_of(self, delay):
         response = self.upload(self.bob_home)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
