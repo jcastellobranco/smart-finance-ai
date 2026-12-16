@@ -85,7 +85,12 @@ def sweep_receipt_jobs():
     now = timezone.now()
     stale_processing = ReceiptUpload.objects.filter(
         status=ReceiptUpload.Status.PROCESSING,
-        processing_started_at__lte=now - PROCESSING_STALE_AFTER,
+    ).filter(
+        Q(processing_started_at__lte=now - PROCESSING_STALE_AFTER)
+        | Q(
+            processing_started_at__isnull=True,
+            created_at__lte=now - PROCESSING_STALE_AFTER,
+        )
     )
     stale_processing.update(
         status=ReceiptUpload.Status.PENDING,
