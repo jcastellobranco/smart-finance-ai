@@ -92,6 +92,13 @@ DATABASES = {
         "PASSWORD": os.environ["POSTGRES_PASSWORD"],
         "HOST": os.getenv("POSTGRES_HOST", "db"),
         "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "OPTIONS": {
+            "connect_timeout": int(os.getenv("POSTGRES_CONNECT_TIMEOUT", "5")),
+            "options": (
+                f"-c statement_timeout="
+                f"{int(os.getenv('POSTGRES_STATEMENT_TIMEOUT_MS', '10000'))}"
+            ),
+        },
     }
 }
 

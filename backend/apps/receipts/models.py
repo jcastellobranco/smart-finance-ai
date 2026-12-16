@@ -36,6 +36,8 @@ class ReceiptUpload(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
+    last_queued_at = models.DateTimeField(null=True, blank=True)
+    processing_started_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Receipt {self.id} - {self.status}"
