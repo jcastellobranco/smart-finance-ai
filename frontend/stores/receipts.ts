@@ -29,7 +29,11 @@ export const useReceiptStore = defineStore('receipts', () => {
     formData.append('file', payload.file)
 
     try {
-      const { data: receipt } = await api.post<ReceiptUpload>('/receipts/', formData)
+      const { data: receipt } = await api.post<ReceiptUpload>(
+        '/receipts/',
+        formData,
+        { timeout: 60_000 },
+      )
 
       receipts.value.unshift(receipt)
 
