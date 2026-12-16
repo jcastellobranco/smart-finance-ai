@@ -83,7 +83,7 @@ class ReceiptRecoverySweepTests(TestCase):
         completed = self.create_receipt(status=ReceiptUpload.Status.COMPLETED)
         failed = self.create_receipt(status=ReceiptUpload.Status.FAILED)
         old = timezone.now() - timedelta(minutes=30)
-        ReceiptUpload.objects.filter(pk__in=[recent.pk, completed.pk, failed.pk]).update(
+        ReceiptUpload.objects.filter(pk__in=[completed.pk, failed.pk]).update(
             created_at=old
         )
 
