@@ -79,7 +79,7 @@ class ReceiptRecoverySweepTests(TestCase):
 
     @mock.patch("apps.receipts.tasks.process_receipt_task.delay")
     def test_sweep_does_not_requeue_recent_or_terminal_receipts(self, delay):
-        recent = self.create_receipt()
+        self.create_receipt()
         completed = self.create_receipt(status=ReceiptUpload.Status.COMPLETED)
         failed = self.create_receipt(status=ReceiptUpload.Status.FAILED)
         old = timezone.now() - timedelta(minutes=30)
