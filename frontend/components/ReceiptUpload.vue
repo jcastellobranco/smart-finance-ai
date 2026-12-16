@@ -34,8 +34,8 @@ async function upload() {
     file.value = null
     successMessage.value = 'Receipt uploaded. Processing status appears in the receipts list.'
     emit('uploaded')
-  } catch {
-    errorMessage.value = 'Could not upload the receipt.'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error)
   }
 }
 </script>
